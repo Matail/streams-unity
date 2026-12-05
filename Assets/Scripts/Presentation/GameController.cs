@@ -1,5 +1,5 @@
 // STREAMS 화면. 어떤 씬이든 로드되면 스스로 만들어진다 (GameBootstrap).
-// AI 대전 흐름은 웹 버전(my-site public/games/streams/script.js)과 같다: 난이도 고르기 → 20턴 → 결과.
+// AI 대전 흐름: 자동 매칭(서버가 내 레이팅에 가장 가까운 AI 단계를 고름) → 20턴 → 결과. API 는 웹 버전(my-site public/games/streams/script.js)과 같다.
 // 멀티 방(친구와 대전)은 GameController.Multi.cs — 같은 판 화면을 IGameSession 이벤트로 함께 쓴다.
 using System;
 using Streams.Core;
@@ -32,12 +32,10 @@ namespace Streams.Presentation
 
         // 레이팅 (점수 기반 Elo, docs/streams-api.md "레이팅")
         RatingInfo rating;          // 마지막으로 안 내 레이팅 (/rating 또는 마지막 /move)
-        bool autoMatch;             // 이번 판을 자동 매칭으로 시작했다 — "한 판 더" 도 자동
         bool ratedThisGame;
         Text ratingText, autoLabel, ratingResult;
         GameObject ratingLine, ratingResultLine; // 배지 + 글자 줄 (켜고 끄는 단위)
         Image autoIcon, agentPortrait;
-        readonly Text[] levelLabels = new Text[5];
         readonly Sprite[] heads = new Sprite[6]; // 단계별 AI 머리 아이콘 (1~5)
         float ratingAnimAt = -1f;   // 결과 화면 레이팅 숫자를 세어 올리는 중 (시작 시각)
 
@@ -160,7 +158,7 @@ namespace Streams.Presentation
                 resultScore.fontSize = 33;
                 againButton.gameObject.SetActive(true);
                 againButton.GetComponentInChildren<Text>().text =
-                    autoMatch && rating != null ? $"한 판 더 · 상대 {LevelName(rating.suggestedLevel)}" : "한 판 더";
+                    rating != null ? $"한 판 더 · 상대 {LevelName(rating.suggestedLevel)}" : "한 판 더";
                 resultScore.text = string.Join(" · ", lines);
                 if (ratedThisGame)
                 {
@@ -201,11 +199,11 @@ namespace Streams.Presentation
             events.Add("hover", gameId, $"{{\"turn\":{turn},\"slot\":{slot},\"card\":{card},\"ms\":{ms}}}");
         }
 
-        async void StartGame(int lv)
+        /// <summary>AI 대전은 늘 자동 매칭으로 시작한다 — 서버가 레이팅에 가장 가까운 단계를 고른다.</summary>
+        async void StartGame()
         {
             if (busy) return;
             busy = true;
-            autoMatch = lv == SessionOptions.AutoLevel;
             ratedThisGame = false;
             RecordAbandon();
             LeaveRoom();
@@ -221,7 +219,7 @@ namespace Streams.Presentation
                 Array.Clear(seen, 0, seen.Length);
                 aiView.Highlight(-1);
                 placedTurn = -1;
-                await session.StartAsync(new SessionOptions(lv));
+                await session.StartAsync(new SessionOptions(SessionOptions.AutoLevel));
                 playing = true;
                 startPanel.SetActive(false);
                 endPanel.SetActive(false);
@@ -240,15 +238,12 @@ namespace Streams.Presentation
         static string LevelName(int lv) => Levels[Mathf.Clamp(lv, 1, Levels.Length) - 1];
         static string RatingNote(RatingInfo r) => r.provisional ? $"배치 {r.games}/10" : $"{r.games}판";
 
-        /// <summary>시작 화면에 내 레이팅과 단계별 AI 레이팅을 채운다. 못 읽으면 숨긴 채로 둔다 (자동 매칭은 서버가 보통으로 시작).</summary>
+        /// <summary>시작 화면에 내 레이팅과 추천 상대를 채운다. 못 읽으면 숨긴 채로 둔다 (자동 매칭은 서버가 보통으로 시작).</summary>
         async void LoadRating()
         {
             try
             {
                 var r = await ai.RatingAsync();
-                if (r.levels != null)
-                    foreach (var l in r.levels)
-                        if (l.level >= 1 && l.level <= Levels.Length) levelLabels[l.level - 1].text = $"{Levels[l.level - 1]} · {l.rating}";
                 if (rating != null) return; // 그 사이 판이 끝나 더 새 값을 받았다
                 rating = r;
                 ShowRating();
@@ -352,7 +347,7 @@ namespace Streams.Presentation
             agentPortrait.sprite = AgentArt(tutorial || IsRoom ? 0 : level); // 단계마다 다른 로봇, 튜토리얼·멀티는 기본
             modeText.text = "VS AI";
             aiScoreLabel.text = "AI";
-            levelsLabel.text = "난이도 바꾸기";
+            levelsLabel.text = "메뉴";
             RenderRoom(); // 멀티면 위 글자들을 방에 맞게 덮어쓴다
 
             int dealt = 0;
@@ -561,7 +556,7 @@ namespace Streams.Presentation
             modeText = Ui.PixelLabel("Value", mc, "VS AI", 32, Ui.Ink);
 
             // 멀티 방에서는 "방 나가기"
-            var levels = Styled(Ui.Button("Levels", col, "난이도 바꾸기", 22, () =>
+            var levels = Styled(Ui.Button("Levels", col, "메뉴", 22, () =>
             {
                 tutView.Hide();
                 endPanel.SetActive(false);
@@ -575,7 +570,7 @@ namespace Streams.Presentation
             // 소리: 켜고 끄기 + 전체 볼륨 (배경음악·효과음 모두)
             var sound = Ui.Picture("Sound", col, "panel", new Color(0.3f, 0.34f, 0.42f));
             Ui.Size(sound, 0, 72);
-            // 난이도 창·튜토리얼 말풍선이 화면을 덮어도 소리는 언제든 만질 수 있게 그 위에 그린다
+            // 시작 창·튜토리얼 말풍선이 화면을 덮어도 소리는 언제든 만질 수 있게 그 위에 그린다
             var soundLayer = sound.gameObject.AddComponent<Canvas>();
             soundLayer.overrideSorting = true;
             soundLayer.sortingOrder = 10;
@@ -690,7 +685,7 @@ namespace Streams.Presentation
             Ui.Size(cardImage, 144, 192);
             cardText = Ui.PixelLabel("Value", cardImage.transform, "", 96, Ui.CardInk);
             Ui.Fill(cardText.rectTransform);
-            hintText = Ui.Label("Hint", mc, "난이도를 골라 시작하세요", 22, Ui.Ink);
+            hintText = Ui.Label("Hint", mc, "자동 매칭으로 시작하세요", 22, Ui.Ink);
             BuildRoomCenter(area, mc);
 
             myRow = Row(area, "MyRow", 0f, 110, "YOU", Ui.Blue);
@@ -802,25 +797,17 @@ namespace Streams.Presentation
             Ui.Fill(dim.rectTransform);
             startPanel = dim.gameObject;
             var box = Panel("Box", dim.transform);
-            box.rectTransform.sizeDelta = new Vector2(640, 970);
+            box.rectTransform.sizeDelta = new Vector2(640, 640);
             var col = Column(box.rectTransform, 14, 36);
             Ui.Label("Title", col, "The STREAMS +", 66, Ui.Gold);
-            // 레이팅과 자동 매칭 — /rating 을 받으면 채운다 (LoadRating). 자동 매칭 버튼엔 추천 상대 얼굴
+            // 레이팅과 자동 매칭 — /rating 을 받으면 채운다 (LoadRating). 상대는 고르지 않고 레이팅으로 정해진다.
+            // 자동 매칭 버튼엔 추천 상대 얼굴
             ratingText = BadgeLine(col, "Rating", 22, Ui.Muted, out ratingLine);
-            var auto = Styled(Ui.Button("Auto", col, "자동 매칭", 24, () => StartGame(SessionOptions.AutoLevel)), Ui.Gold);
+            var auto = Styled(Ui.Button("Auto", col, "자동 매칭", 24, StartGame), Ui.Gold);
             autoLabel = auto.GetComponentInChildren<Text>();
             Ui.Size(auto, 0, 80);
             autoIcon = Icon(auto, null, 72);
-            for (int i = 0; i < Levels.Length; i++)
-            {
-                int lv = i + 1;
-                var b = Styled(Ui.Button($"Level{lv}", col, Levels[i], 22, () => StartGame(lv)),
-                    Color.Lerp(Ui.Blue, Ui.Red, i / 4f));
-                levelLabels[i] = b.GetComponentInChildren<Text>();
-                Ui.Size(b, 0, 64);
-                heads[lv] = Head(AgentArt(lv));
-                Icon(b, heads[lv], 56);
-            }
+            for (int lv = 1; lv <= Levels.Length; lv++) heads[lv] = Head(AgentArt(lv));
             Ui.Size(Styled(Ui.Button("Multi", col, "친구와 대전", 22, ShowMultiPanel), Ui.Accent), 0, 64);
             Ui.Size(Styled(Ui.Button("Tutorial", col, "튜토리얼", 22, StartTutorial), Ui.Gold), 0, 64);
             // 수집 안내 — 무엇을 왜 모으는지 (docs/streams-unity-plan.md 2단계)
@@ -851,10 +838,10 @@ namespace Streams.Presentation
                     return;
                 }
                 events.Add("rematch", gameId, $"{{\"level\":{level}}}");
-                StartGame(autoMatch ? SessionOptions.AutoLevel : level);
+                StartGame();
             }), Ui.Blue);
             Ui.Size(againButton, 0, 64);
-            Ui.Size(Styled(Ui.Button("Levels", col, "난이도 바꾸기", 22, () =>
+            Ui.Size(Styled(Ui.Button("Levels", col, "메뉴", 22, () =>
             {
                 endPanel.SetActive(false);
                 if (IsRoom) LeaveRoom();

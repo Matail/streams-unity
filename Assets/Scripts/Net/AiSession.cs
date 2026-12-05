@@ -14,6 +14,8 @@ namespace Streams.Net
         public event Action<int, int, int> Placed;
         public event Action<int, int> ScoreChanged;
         public event Action<GameResult> Finished;
+        /// <summary>마지막 수가 레이팅에 반영됨 (Finished 바로 앞). 반영되지 않은 판(다시 둔 수 · 에디터 · 서버 오류)은 오지 않는다.</summary>
+        public event Action<RatingInfo> Rated;
 
         readonly ApiClient api;
         string token;
@@ -28,8 +30,10 @@ namespace Streams.Net
 
         public async Awaitable StartAsync(SessionOptions options)
         {
-            var res = await api.PostAsync<StartRequest, StartResponse>("/start",
-                new StartRequest { level = options.Level, playerId = ClientInfo.PlayerId });
+            var res = options.Auto
+                ? await api.PostAsync<AutoStartRequest, StartResponse>("/start", new AutoStartRequest { playerId = ClientInfo.PlayerId })
+                : await api.PostAsync<StartRequest, StartResponse>("/start",
+                    new StartRequest { level = options.Level, playerId = ClientInfo.PlayerId });
             token = res.token;
             card = res.card;
             turn = res.turn;
@@ -61,6 +65,7 @@ namespace Streams.Net
                 ScoreChanged?.Invoke(AiSeat, res.aiScore);
                 if (res.finished)
                 {
+                    if (res.rating != null && res.rating.games > 0) Rated?.Invoke(res.rating);
                     Finished?.Invoke(GameResult.FromScores(new[] { (MySeat, res.playerScore), (AiSeat, res.aiScore) }, MySeat));
                 }
                 else
@@ -74,5 +79,9 @@ namespace Streams.Net
                 busy = false;
             }
         }
+
+        /// <summary>내 레이팅 (POST /rating). 반영한 판이 없으면 출발점 960.</summary>
+        public Awaitable<RatingResponse> RatingAsync() =>
+            api.PostAsync<RatingRequest, RatingResponse>("/rating", new RatingRequest { playerId = ClientInfo.PlayerId });
     }
 }

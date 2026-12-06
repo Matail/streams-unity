@@ -517,6 +517,7 @@ namespace Streams.Presentation
             BuildStartPanel(canvas.transform);
             BuildEndPanel(canvas.transform);
             BuildRoomPanels(canvas.transform);
+            BuildCodePanel(canvas.transform);
             tutView = new TutorialView(canvas.transform);
         }
 
@@ -797,7 +798,7 @@ namespace Streams.Presentation
             Ui.Fill(dim.rectTransform);
             startPanel = dim.gameObject;
             var box = Panel("Box", dim.transform);
-            box.rectTransform.sizeDelta = new Vector2(640, 640);
+            box.rectTransform.sizeDelta = new Vector2(640, 710);
             var col = Column(box.rectTransform, 14, 36);
             Ui.Label("Title", col, "The STREAMS +", 66, Ui.Gold);
             // 레이팅과 자동 매칭 — /rating 을 받으면 채운다 (LoadRating). 상대는 고르지 않고 레이팅으로 정해진다.
@@ -810,6 +811,8 @@ namespace Streams.Presentation
             for (int lv = 1; lv <= Levels.Length; lv++) heads[lv] = Head(AgentArt(lv));
             Ui.Size(Styled(Ui.Button("Multi", col, "친구와 대전", 22, ShowMultiPanel), Ui.Accent), 0, 64);
             Ui.Size(Styled(Ui.Button("Tutorial", col, "튜토리얼", 22, StartTutorial), Ui.Gold), 0, 64);
+            // 보조 기능은 흐린 버튼 하나로 (GameController.Code.cs)
+            Ui.Size(Styled(Ui.Button("Code", col, "기록 코드 · 다른 기기에서 이어 하기", 20, ShowCodePanel), BackGray), 0, 48);
             // 수집 안내 — 무엇을 왜 모으는지 (docs/streams-unity-plan.md 2단계)
             var notice = Ui.Label("Notice", col, "AI 대전의 플레이 기록(카드 배치, 걸린 시간, 칸 위에서 머문 시간)은\nAI 연구를 위해 익명으로 저장됩니다.", 22, Ui.Muted);
             notice.lineSpacing = 1.2f;

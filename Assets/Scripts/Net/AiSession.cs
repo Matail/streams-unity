@@ -83,5 +83,17 @@ namespace Streams.Net
         /// <summary>내 레이팅 (POST /rating). 반영한 판이 없으면 출발점 960.</summary>
         public Awaitable<RatingResponse> RatingAsync() =>
             api.PostAsync<RatingRequest, RatingResponse>("/rating", new RatingRequest { playerId = ClientInfo.PlayerId });
+
+        /// <summary>내 기록 코드 (POST /player-code). 없으면 서버가 만든다.</summary>
+        public Awaitable<PlayerCodeResponse> PlayerCodeAsync() =>
+            api.PostAsync<PlayerCodeRequest, PlayerCodeResponse>("/player-code", new PlayerCodeRequest { playerId = ClientInfo.PlayerId });
+
+        /// <summary>다른 기기의 기록 코드로 그 playerId 를 받아 이 기기에 저장한다 (POST /player-code/load).</summary>
+        public async Awaitable<PlayerCodeResponse> LoadPlayerCodeAsync(string code)
+        {
+            var res = await api.PostAsync<PlayerCodeLoadRequest, PlayerCodeResponse>("/player-code/load", new PlayerCodeLoadRequest { code = code });
+            ClientInfo.PlayerId = res.playerId;
+            return res;
+        }
     }
 }

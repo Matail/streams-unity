@@ -63,7 +63,8 @@ namespace Streams.Net
 
         const string PlayerKey = "streams-player";
 
-        /// <summary>기기에 저장한 익명 id (재방문 분석용). 웹의 localStorage['streams-player'] 와 같은 역할.</summary>
+        /// <summary>기기에 저장한 익명 id (재방문 분석용). 웹의 localStorage['streams-player'] 와 같은 역할.
+        /// 기록 코드로 불러오면 다른 기기의 id 로 바꿔 쓴다 (AiSession.LoadPlayerCodeAsync).</summary>
         public static string PlayerId
         {
             get
@@ -76,6 +77,11 @@ namespace Streams.Net
                     PlayerPrefs.Save();
                 }
                 return id;
+            }
+            set
+            {
+                PlayerPrefs.SetString(PlayerKey, value);
+                PlayerPrefs.Save();
             }
         }
     }

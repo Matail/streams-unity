@@ -9,9 +9,11 @@ namespace Streams.Net
 {
     public readonly struct SessionOptions
     {
-        public readonly int Level; // 1~5
+        public const int AutoLevel = 0;
+        public readonly int Level; // 1~5, AutoLevel = 자동 매칭 (AI 대전만: 서버가 레이팅에 가장 가까운 단계를 고른다)
 
         public SessionOptions(int level) => Level = level;
+        public bool Auto => Level == AutoLevel;
     }
 
     public readonly struct PlayerInfo

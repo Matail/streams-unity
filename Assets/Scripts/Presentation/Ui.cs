@@ -21,6 +21,7 @@ namespace Streams.Presentation
         public static readonly Color Gold = new Color32(0xE8, 0xA2, 0x2E, 0xFF);
         public static readonly Color Blue = new Color32(0x1F, 0x8F, 0xF2, 0xFF);
         public static readonly Color Red = new Color32(0xF2, 0x4B, 0x3F, 0xFF);
+        public static readonly Color Up = new Color32(0x6B, 0xD6, 0x9A, 0xFF); // 레이팅이 오름 (내림은 Red) — 바뀔 때만 쓴다
         public static readonly Color CardInk = new Color32(0x22, 0x24, 0x33, 0xFF);
         public static readonly Color EmptySlot = new Color(0f, 0f, 0f, 0.35f);
 

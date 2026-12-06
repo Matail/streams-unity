@@ -26,6 +26,7 @@ Assets/
 │       ├── Tutorial.cs       서버 없는 튜토리얼 (고정 덱·온보딩·코칭, 웹 원작 game.html 을 옮김)
 │       └── Sound.cs          배경음악(Resources/Audio/bgm, 있으면) + 코드로 합성한 8비트 효과음
 ├── Resources/Art/            도트 아트 (PixelLab 생성), 폰트 StreamsPixel(영문·숫자) · Galmuri11(한글, OFL, 서브셋)
+│                             agent_1~5 = 난이도별 AI (바이저 색 + 안테나·줄무늬·어깨 갑옷·왕관), rating = 레이팅 배지
 ├── Editor/StreamsBuild.cs    메뉴 STREAMS → Build WebGL (크기 우선 + LTO)
 ├── Editor/PixelArtImporter.cs Resources/Art 를 점 필터·무압축으로 들여옴
 └── Tests/EditMode/           규칙 테스트 (Data/rules.json = 서버 정답지)

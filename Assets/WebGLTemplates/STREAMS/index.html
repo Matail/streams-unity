@@ -62,8 +62,9 @@
       body > * { position: relative; z-index: 2; }
       @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
 
+      /* 페이지 맨 위에 붙인다 (fixed 면 아래 소개 글을 읽을 때 글 위에 겹친다) */
       .back-link {
-        position: fixed;
+        position: absolute;
         top: 16px;
         left: 16px;
         z-index: 3;

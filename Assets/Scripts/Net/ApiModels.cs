@@ -83,6 +83,30 @@ namespace Streams.Net
         public LevelRating[] levels; // AI 단계 레이팅 (입문 → 마스터)
     }
 
+    // 계정 (docs/streams-api.md "계정"): POST /signup, /login
+
+    [Serializable]
+    public class SignupRequest
+    {
+        public string username;
+        public string password;
+        public string playerId; // 지금 이 기기의 id — 새 아이디에 묶인다
+    }
+
+    [Serializable]
+    public class LoginRequest
+    {
+        public string username;
+        public string password;
+    }
+
+    [Serializable]
+    public class AccountResponse
+    {
+        public string username; // 서버가 정리한 모양 (소문자)
+        public string playerId; // 로그인이면 이 기기에 저장해 앞으로 쓸 id
+    }
+
     // 멀티 방 (docs/streams-api.md "멀티 (방)"): POST /rooms, /rooms/{code}/join
 
     [Serializable]

@@ -83,5 +83,23 @@ namespace Streams.Net
         /// <summary>내 레이팅 (POST /rating). 반영한 판이 없으면 출발점 960.</summary>
         public Awaitable<RatingResponse> RatingAsync() =>
             api.PostAsync<RatingRequest, RatingResponse>("/rating", new RatingRequest { playerId = ClientInfo.PlayerId });
+
+        /// <summary>가입 (POST /signup): 지금 이 기기의 playerId 를 새 아이디에 묶는다.</summary>
+        public async Awaitable<AccountResponse> SignupAsync(string username, string password)
+        {
+            var res = await api.PostAsync<SignupRequest, AccountResponse>("/signup",
+                new SignupRequest { username = username, password = password, playerId = ClientInfo.PlayerId });
+            ClientInfo.Username = res.username;
+            return res;
+        }
+
+        /// <summary>로그인 (POST /login): 아이디의 playerId 를 받아 이 기기에 저장한다.</summary>
+        public async Awaitable<AccountResponse> LoginAsync(string username, string password)
+        {
+            var res = await api.PostAsync<LoginRequest, AccountResponse>("/login", new LoginRequest { username = username, password = password });
+            ClientInfo.PlayerId = res.playerId;
+            ClientInfo.Username = res.username;
+            return res;
+        }
     }
 }

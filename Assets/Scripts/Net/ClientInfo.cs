@@ -64,7 +64,7 @@ namespace Streams.Net
         const string PlayerKey = "streams-player";
 
         /// <summary>기기에 저장한 익명 id (재방문 분석용). 웹의 localStorage['streams-player'] 와 같은 역할.
-        /// 기록 코드로 불러오면 다른 기기의 id 로 바꿔 쓴다 (AiSession.LoadPlayerCodeAsync).</summary>
+        /// 로그인하면 그 아이디의 id 로 바꿔 쓴다 (AiSession.LoginAsync).</summary>
         public static string PlayerId
         {
             get
@@ -83,6 +83,27 @@ namespace Streams.Net
                 PlayerPrefs.SetString(PlayerKey, value);
                 PlayerPrefs.Save();
             }
+        }
+
+        const string UserKey = "streams-user";
+
+        /// <summary>로그인한 아이디. 없으면 "" (웹의 localStorage['streams-user'] 와 같다).</summary>
+        public static string Username
+        {
+            get => PlayerPrefs.GetString(UserKey, "");
+            set
+            {
+                PlayerPrefs.SetString(UserKey, value ?? "");
+                PlayerPrefs.Save();
+            }
+        }
+
+        /// <summary>로그아웃: 아이디와 playerId 를 지운다. 다음에 PlayerId 를 읽으면 새 익명 id 가 생긴다.</summary>
+        public static void Logout()
+        {
+            PlayerPrefs.DeleteKey(UserKey);
+            PlayerPrefs.DeleteKey(PlayerKey);
+            PlayerPrefs.Save();
         }
     }
 }

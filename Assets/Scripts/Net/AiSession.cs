@@ -84,15 +84,21 @@ namespace Streams.Net
         public Awaitable<RatingResponse> RatingAsync() =>
             api.PostAsync<RatingRequest, RatingResponse>("/rating", new RatingRequest { playerId = ClientInfo.PlayerId });
 
-        /// <summary>내 기록 코드 (POST /player-code). 없으면 서버가 만든다.</summary>
-        public Awaitable<PlayerCodeResponse> PlayerCodeAsync() =>
-            api.PostAsync<PlayerCodeRequest, PlayerCodeResponse>("/player-code", new PlayerCodeRequest { playerId = ClientInfo.PlayerId });
-
-        /// <summary>다른 기기의 기록 코드로 그 playerId 를 받아 이 기기에 저장한다 (POST /player-code/load).</summary>
-        public async Awaitable<PlayerCodeResponse> LoadPlayerCodeAsync(string code)
+        /// <summary>가입 (POST /signup): 지금 이 기기의 playerId 를 새 아이디에 묶는다.</summary>
+        public async Awaitable<AccountResponse> SignupAsync(string username, string password)
         {
-            var res = await api.PostAsync<PlayerCodeLoadRequest, PlayerCodeResponse>("/player-code/load", new PlayerCodeLoadRequest { code = code });
+            var res = await api.PostAsync<SignupRequest, AccountResponse>("/signup",
+                new SignupRequest { username = username, password = password, playerId = ClientInfo.PlayerId });
+            ClientInfo.Username = res.username;
+            return res;
+        }
+
+        /// <summary>로그인 (POST /login): 아이디의 playerId 를 받아 이 기기에 저장한다.</summary>
+        public async Awaitable<AccountResponse> LoginAsync(string username, string password)
+        {
+            var res = await api.PostAsync<LoginRequest, AccountResponse>("/login", new LoginRequest { username = username, password = password });
             ClientInfo.PlayerId = res.playerId;
+            ClientInfo.Username = res.username;
             return res;
         }
     }

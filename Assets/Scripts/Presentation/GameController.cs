@@ -243,8 +243,10 @@ namespace Streams.Presentation
         {
             try
             {
+                var id = ClientInfo.PlayerId;
                 var r = await ai.RatingAsync();
                 if (rating != null) return; // 그 사이 판이 끝나 더 새 값을 받았다
+                if (ClientInfo.PlayerId != id) return; // 그 사이 로그인 · 로그아웃으로 사람이 바뀌었다 (새 id 의 응답을 기다린다)
                 rating = r;
                 ShowRating();
             }
@@ -517,7 +519,7 @@ namespace Streams.Presentation
             BuildStartPanel(canvas.transform);
             BuildEndPanel(canvas.transform);
             BuildRoomPanels(canvas.transform);
-            BuildCodePanel(canvas.transform);
+            BuildAccountPanel(canvas.transform);
             tutView = new TutorialView(canvas.transform);
         }
 
@@ -811,8 +813,10 @@ namespace Streams.Presentation
             for (int lv = 1; lv <= Levels.Length; lv++) heads[lv] = Head(AgentArt(lv));
             Ui.Size(Styled(Ui.Button("Multi", col, "친구와 대전", 22, ShowMultiPanel), Ui.Accent), 0, 64);
             Ui.Size(Styled(Ui.Button("Tutorial", col, "튜토리얼", 22, StartTutorial), Ui.Gold), 0, 64);
-            // 보조 기능은 흐린 버튼 하나로 (GameController.Code.cs)
-            Ui.Size(Styled(Ui.Button("Code", col, "기록 코드 · 다른 기기에서 이어 하기", 20, ShowCodePanel), BackGray), 0, 48);
+            // 보조 기능은 흐린 버튼 하나로 (GameController.Account.cs). 글자는 로그인 상태에 따라 ShowAccountState 가 바꾼다
+            var account = Styled(Ui.Button("Account", col, "로그인 · 다른 기기에서 이어 하기", 20, ShowAccountPanel), BackGray);
+            accountButtonLabel = account.GetComponentInChildren<Text>();
+            Ui.Size(account, 0, 48);
             // 수집 안내 — 무엇을 왜 모으는지 (docs/streams-unity-plan.md 2단계)
             var notice = Ui.Label("Notice", col, "AI 대전의 플레이 기록(카드 배치, 걸린 시간, 칸 위에서 머문 시간)은\nAI 연구를 위해 익명으로 저장됩니다.", 22, Ui.Muted);
             notice.lineSpacing = 1.2f;
